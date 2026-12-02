@@ -1,0 +1,138 @@
+# configuration.yaml'a eklenecek bölümler (rest_command, intent_script, rest sensör)
+rest_command:
+  daak_hue_cinema:
+    url: "http://host.docker.internal:8124/scene/cinema"
+    method: post
+  daak_hue_night:
+    url: "http://host.docker.internal:8124/scene/night"
+    method: post
+  daak_hue_reading:
+    url: "http://host.docker.internal:8124/scene/reading"
+    method: post
+  daak_hue_cozy:
+    url: "http://host.docker.internal:8124/scene/cozy"
+    method: post
+  daak_hue_full:
+    url: "http://host.docker.internal:8124/scene/full"
+    method: post
+  daak_lights_on:
+    url: "http://host.docker.internal:8124/lights/on"
+    method: post
+  daak_lights_off:
+    url: "http://host.docker.internal:8124/lights/off"
+    method: post
+  daak_tv_wake:
+    url: "http://host.docker.internal:8124/tv/wake"
+    method: post
+  daak_tv_sleep:
+    url: "http://host.docker.internal:8124/tv/sleep"
+    method: post
+  daak_mode_leaving:
+    url: "http://host.docker.internal:8124/mode/leaving"
+    method: post
+  daak_mode_arriving:
+    url: "http://host.docker.internal:8124/mode/arriving"
+    method: post
+
+intent_script:
+  ZuziSinemaModu:
+    speech:
+      text: "Işıkları sinema moduna aldım, iyi seyirler."
+    action:
+      - action: rest_command.daak_hue_cinema
+  ZuziGeceModu:
+    speech:
+      text: "Işıkları gece moduna aldım, iyi geceler."
+    action:
+      - action: rest_command.daak_hue_night
+  ZuziOkumaModu:
+    speech:
+      text: "Işıkları okuma moduna aldım."
+    action:
+      - action: rest_command.daak_hue_reading
+  ZuziRahatMod:
+    speech:
+      text: "Işıkları rahat moda aldım."
+    action:
+      - action: rest_command.daak_hue_cozy
+  ZuziIsiklariAc:
+    speech:
+      text: "Tüm ışıkları açtım."
+    action:
+      - action: rest_command.daak_lights_on
+  ZuziIsiklariKapat:
+    speech:
+      text: "Tüm ışıkları kapattım."
+    action:
+      - action: rest_command.daak_lights_off
+  ZuziCikiyorum:
+    speech:
+      text: "Güle güle OWNER, tüm ışıkları ve televizyonu kapattım."
+    action:
+      - action: rest_command.daak_mode_leaving
+  ZuziGeldim:
+    speech:
+      text: "Hoş geldin OWNER, ışıkları rahat moda aldım."
+    action:
+      - action: rest_command.daak_mode_arriving
+  ZuziTvAc:
+    speech:
+      text: "Televizyonu açtım."
+    action:
+      - action: rest_command.daak_tv_wake
+  ZuziTvKapat:
+    speech:
+      text: "Televizyonu kapattım."
+    action:
+      - action: rest_command.daak_tv_sleep
+  ZuziKontrolPaneli:
+    speech:
+      text: "Ev kontrol panelini açtım."
+    action:
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: "/daak-kontrol/ev"
+  ZuziSaatiAc:
+    speech:
+      text: "Saat ekranına döndüm."
+    action:
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: "/daak-kontrol/saat"
+  ZuziHavaGoster:
+    speech:
+      text: "Hava durumunu açtım."
+    action:
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: "/view-assist/weather"
+  ZuziEvdeKimVar:
+    speech:
+      text: "Kameralarda şu an {{ states('sensor.daak_vision_summary') }} görünüyor."
+  ZuziFlipSarj:
+    speech:
+      text: "{% set lvl = state_attr('sensor.daak_home_telemetry', 'zflip_battery') %}{% if lvl and lvl|int >= 0 %}Galaxy Z Flip 5 şarjı yüzde {{ lvl }}.{% else %}Flip 5 pil bilgisine şu an ulaşılamıyor.{% endif %}"
+  ZuziAgDurumu:
+    speech:
+      text: "Ev ağında şu an {{ state_attr('sensor.daak_home_telemetry', 'network_count') or 0 }} cihaz bağlı."
+  ZuziSunucuDurumu:
+    speech:
+      text: "MYA sunucusu ayakta, {{ state_attr('sensor.daak_home_telemetry', 'mya_containers') or 0 }} Docker konteyneri çalışıyor."
+
+rest:
+  - resource: "http://host.docker.internal:8124/agent/telemetry"
+    scan_interval: 30
+    sensor:
+      - name: "DAAK Home Telemetry"
+        unique_id: daak_home_telemetry
+        value_template: "{{ value_json.vision_summary | default('Hazır') }}"
+        json_attributes:
+          - zflip_battery
+          - zflip_charging
+          - network_count
+          - network_names
+          - mya_containers
+          - mya_load

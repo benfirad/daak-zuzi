@@ -1,0 +1,445 @@
+# ============================================================
+# Zuzi v2 — Echo Show 5 yerel Türkçe asistan paketi (2026-12-02)
+# Cümleler: custom_sentences/tr/zuzi.yaml  |  Köprü: daak_ha_bridge.py :8124
+# ============================================================
+
+rest_command:
+  zuzi_tv_launch:
+    url: "http://host.docker.internal:8124/tv/launch/{{ app }}"
+    method: post
+    timeout: 20
+  zuzi_tv_volume:
+    url: "http://host.docker.internal:8124/tv/volume/{{ level }}"
+    method: post
+    timeout: 20
+  zuzi_tv_key:
+    url: "http://host.docker.internal:8124/tv/key/{{ key }}"
+    method: post
+    timeout: 20
+  zuzi_brief:
+    url: "http://host.docker.internal:8124/zuzi/brief"
+    method: get
+    timeout: 30
+  zuzi_kota:
+    url: "http://host.docker.internal:8124/zuzi/kota"
+    method: get
+    timeout: 25
+  zuzi_log:
+    url: "http://host.docker.internal:8124/zuzi/log"
+    method: post
+    content_type: "application/json; charset=utf-8"
+    payload: "{{ payload | to_json }}"
+
+script:
+  zuzi_hava_ozeti:
+    alias: "Zuzi hava özeti"
+    mode: parallel
+    fields:
+      gun:
+        description: "0 = bugün, 1 = yarın"
+        default: 0
+    sequence:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.ev_hava
+        data:
+          type: daily
+        response_variable: fc
+      - variables:
+          tr_durum:
+            clear-night: "açık"
+            cloudy: "bulutlu"
+            exceptional: "olağandışı"
+            fog: "sisli"
+            hail: "dolu yağışlı"
+            lightning: "şimşekli"
+            lightning-rainy: "gök gürültülü sağanak yağışlı"
+            partlycloudy: "parçalı bulutlu"
+            pouring: "sağanak yağışlı"
+            rainy: "yağmurlu"
+            snowy: "karlı"
+            snowy-rainy: "karla karışık yağmurlu"
+            sunny: "güneşli"
+            windy: "rüzgârlı"
+            windy-variant: "rüzgârlı ve bulutlu"
+          f: "{{ fc['weather.ev_hava'].forecast[gun | int(0)] }}"
+      - variables:
+          sonuc:
+            metin: >-
+              {% set g = gun | int(0) %}
+              {% set wid = 'weather.ev_hava' %}
+              {% if g == 0 %}
+              Şu an dışarısı {{ state_attr(wid, 'temperature') | round(0) | int }} derece ve {{ tr_durum.get(states(wid), states(wid)) }}.
+              Bugün en yüksek {{ f.temperature | round(0) | int }}, en düşük {{ f.templow | round(0) | int }} derece.
+              {% else %}
+              Yarın hava {{ tr_durum.get(f.condition, f.condition) }}, en yüksek {{ f.temperature | round(0) | int }}, en düşük {{ f.templow | round(0) | int }} derece.
+              {% endif %}
+              {% set yagis = f.precipitation | default(0) | float(0) %}
+              {% set olasilik = f.precipitation_probability | default(0) | int(0) %}
+              {% if yagis >= 0.5 or olasilik >= 50 or f.condition in ['rainy','pouring','lightning-rainy','snowy-rainy'] %}Yağış bekleniyor, şemsiyeni unutma.{% else %}Yağış beklenmiyor.{% endif %}
+      - stop: "tamam"
+        response_variable: sonuc
+
+  zuzi_brifing:
+    alias: "Zuzi günlük brifing"
+    mode: single
+    sequence:
+      - action: script.zuzi_hava_ozeti
+        data:
+          gun: 0
+        response_variable: hava
+      - action: rest_command.zuzi_brief
+        response_variable: brief
+      - variables:
+          gunler: ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+          aylar: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+          cevap:
+            metin: >-
+              {% set h = now().hour %}
+              {% if h < 12 %}Günaydın OWNER.{% elif h < 18 %}İyi günler OWNER.{% else %}İyi akşamlar OWNER.{% endif %}
+              Bugün {{ now().day }} {{ aylar[now().month - 1] }}, {{ gunler[now().weekday()] }}, saat {{ now().strftime('%H:%M') }}.
+              {{ hava.metin | default('') }}
+              {% if brief.status == 200 %}{{ brief.content.agenda }}{% endif %}
+              {% set n = states('todo.shopping_list') | int(0) %}
+              {% if n > 0 %}Alışveriş listende {{ n }} ürün var.{% endif %}
+      - stop: "tamam"
+        response_variable: cevap
+
+intent_script:
+  ZuziKonum:
+    speech:
+      text: >-
+        Evdeyiz, HOME_TOWN, HOME_REGION, HOME_COUNTRY. Saat dilimi Madrid, şu an saat {{ now().strftime('%H:%M') }}.
+  ZuziGunes:
+    speech:
+      text: >-
+        {% set dog = as_local(as_datetime(state_attr('sun.sun','next_rising'))) %}
+        {% set bat = as_local(as_datetime(state_attr('sun.sun','next_setting'))) %}
+        {% if is_state('sun.sun','above_horizon') %}Gün batımı saat {{ bat.strftime('%H:%M') }}, yarın gün doğumu {{ dog.strftime('%H:%M') }}.{% else %}Güneş battı. Gün doğumu saat {{ dog.strftime('%H:%M') }}.{% endif %}
+  ZuziSaat:
+    speech:
+      text: "Saat {{ now().strftime('%H:%M') }}."
+  ZuziTarih:
+    speech:
+      text: >-
+        {% set gunler = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"] %}
+        {% set aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"] %}
+        Bugün {{ now().day }} {{ aylar[now().month - 1] }} {{ now().year }}, {{ gunler[now().weekday()] }}.
+  ZuziHava:
+    action:
+      - action: script.zuzi_hava_ozeti
+        data:
+          gun: 0
+        response_variable: r
+      - stop: ""
+        response_variable: r
+    speech:
+      text: "{{ action_response.metin }}"
+  ZuziYarinHava:
+    action:
+      - action: script.zuzi_hava_ozeti
+        data:
+          gun: 1
+        response_variable: r
+      - stop: ""
+        response_variable: r
+    speech:
+      text: "{{ action_response.metin }}"
+  ZuziBrifing:
+    action:
+      - action: script.zuzi_brifing
+        response_variable: r
+      - stop: ""
+        response_variable: r
+    speech:
+      text: "{{ action_response.metin }}"
+
+  ZuziOdaIsikAc:
+    action:
+      - action: light.turn_on
+        target:
+          area_id: "{{ oda }}"
+    speech:
+      text: "Tamam, ışıklar açık."
+  ZuziOdaIsikKapat:
+    action:
+      - action: light.turn_off
+        target:
+          area_id: "{{ oda }}"
+    speech:
+      text: "Tamam, ışıkları kapattım."
+  ZuziParlaklik:
+    action:
+      - action: light.turn_on
+        target:
+          area_id: "{{ oda | default(['salon','merdiven','yatak_odasi','estudio']) }}"
+        data:
+          brightness_pct: "{{ yuzde | int }}"
+    speech:
+      text: "Işıkları yüzde {{ yuzde | int }} yaptım."
+  ZuziIsikKis:
+    action:
+      - action: light.turn_on
+        target:
+          area_id: "{{ oda | default(['salon','merdiven','yatak_odasi','estudio']) }}"
+        data:
+          brightness_step_pct: -30
+    speech:
+      text: "Işıkları biraz kıstım."
+  ZuziIsikArttir:
+    action:
+      - action: light.turn_on
+        target:
+          area_id: "{{ oda | default(['salon','merdiven','yatak_odasi','estudio']) }}"
+        data:
+          brightness_step_pct: 30
+    speech:
+      text: "Işıkları biraz açtım."
+
+  ZuziTvUygulama:
+    action:
+      - action: rest_command.zuzi_tv_launch
+        data:
+          app: "{{ uygulama }}"
+    speech:
+      text: "Televizyonda açıyorum."
+  ZuziTvSes:
+    action:
+      - action: rest_command.zuzi_tv_volume
+        data:
+          level: "{{ tvses | int }}"
+    speech:
+      text: "Televizyonun sesini {{ tvses | int }} yaptım."
+  ZuziTvDuraklat:
+    action:
+      - action: rest_command.zuzi_tv_key
+        data:
+          key: MEDIA_PLAY_PAUSE
+    speech:
+      text: "Tamam."
+  ZuziTvSessiz:
+    action:
+      - action: rest_command.zuzi_tv_key
+        data:
+          key: VOLUME_MUTE
+    speech:
+      text: "Televizyonun sesini kapattım."
+
+  ZuziSesAyarla:
+    action:
+      - action: number.set_value
+        target:
+          entity_id:
+            - number.vaca_amzn_echo_show_5_6132_voice_volume
+            - number.vaca_amzn_echo_show_5_6132_music_volume
+        data:
+          value: "{{ seviye | int }}"
+    speech:
+      text: "Sesi {{ seviye | int }} yaptım."
+  ZuziSesArttir:
+    action:
+      - action: number.set_value
+        target:
+          entity_id:
+            - number.vaca_amzn_echo_show_5_6132_voice_volume
+            - number.vaca_amzn_echo_show_5_6132_music_volume
+        data:
+          value: "{{ [states('number.vaca_amzn_echo_show_5_6132_voice_volume') | int(5) + 2, state_attr('number.vaca_amzn_echo_show_5_6132_voice_volume', 'max') | int(10)] | min }}"
+    speech:
+      text: "Sesi açtım."
+  ZuziSesAzalt:
+    action:
+      - action: number.set_value
+        target:
+          entity_id:
+            - number.vaca_amzn_echo_show_5_6132_voice_volume
+            - number.vaca_amzn_echo_show_5_6132_music_volume
+        data:
+          value: "{{ [states('number.vaca_amzn_echo_show_5_6132_voice_volume') | int(5) - 2, 1] | max }}"
+    speech:
+      text: "Sesi kıstım."
+
+  ZuziRadyo:
+    action:
+      - action: media_player.play_media
+        target:
+          entity_id: media_player.vaca_amzn_echo_show_5_6132_media_player
+        data:
+          media_content_id: "{{ radyo | default('https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio') }}"
+          media_content_type: music
+    speech:
+      text: "Radyoyu açıyorum."
+  ZuziMuzikDurdur:
+    action:
+      - action: media_player.media_stop
+        target:
+          entity_id: media_player.vaca_amzn_echo_show_5_6132_media_player
+    speech:
+      text: "Durdurdum."
+
+  ZuziListeyeEkle:
+    action:
+      - action: todo.add_item
+        target:
+          entity_id: todo.shopping_list
+        data:
+          item: "{{ urun }}"
+    speech:
+      text: "{{ urun }} alışveriş listesine eklendi."
+  ZuziListeOku:
+    action:
+      - action: todo.get_items
+        target:
+          entity_id: todo.shopping_list
+        data:
+          status: needs_action
+        response_variable: r
+      - stop: ""
+        response_variable: r
+    speech:
+      text: >-
+        {% set items = action_response['todo.shopping_list']['items'] | map(attribute='summary') | list %}
+        {% if items | length == 0 %}Alışveriş listen boş.{% else %}Listende {{ items | length }} ürün var: {{ items | join(', ') }}.{% endif %}
+
+  ZuziEkranKapat:
+    action:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.vaca_amzn_echo_show_5_6132_screen
+    speech:
+      text: "Ekranı kapattım."
+  ZuziEkranAc:
+    action:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.vaca_amzn_echo_show_5_6132_screen
+    speech:
+      text: "Ekranı açtım."
+
+  ZuziKota:
+    action:
+      - action: rest_command.zuzi_kota
+        response_variable: kota
+      - stop: ""
+        response_variable: kota
+    speech:
+      text: "{{ action_response.content.speech if action_response.status == 200 else 'Kota bilgisine şu an ulaşamıyorum.' }}"
+
+  ZuziYardim:
+    speech:
+      text: >-
+        Işıkları oda oda açıp kapatabilir, parlaklığı ayarlayabilir, sinema, gece, okuma ya da rahat moda geçebilirim.
+        Saati, tarihi ve hava durumunu söyler, zamanlayıcı kurar, radyo çalar, alışveriş listeni tutarım.
+        Televizyonu açıp Stremio, YouTube ya da Disney başlatabilirim. Günaydın dersen günün özetini veririm, internet kotasını da söylerim.
+        Bilmediğim her şeyi de yapay zekâya sorarım.
+
+automation:
+  - id: zuzi_echo_performans_profili
+    alias: "Zuzi · Echo performans profili"
+    description: "Echo Show 5 (1 GB RAM) için yük profili: BT proxy ve Sendspin kapalı, kamera tek sahip (VACA), uyandırma kelimesi Zuzi (keep_zuzi otomasyonu)."
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id: binary_sensor.vaca_amzn_echo_show_5_6132_connected
+        to: "on"
+        for: "00:00:30"
+    actions:
+      - delay: "00:00:20"
+      - action: switch.turn_off
+        target:
+          entity_id:
+            - switch.vaca_amzn_echo_show_5_6132_bluetooth_proxy
+            - switch.vaca_amzn_echo_show_5_6132_sendspin_enabled
+            - switch.vaca_amzn_echo_show_5_6132_sendspin_media_overlay
+        continue_on_error: true
+      - action: switch.turn_on
+        target:
+          entity_id:
+            - switch.vaca_amzn_echo_show_5_6132_continue_conversation
+            - switch.vaca_amzn_echo_show_5_6132_video_stream_enabled
+        continue_on_error: true
+      # Uyandırma kelimesi burada AYARLANMAZ: "Zuzi" (özel openWakeWord modeli) automations.yaml
+      # içindeki daak_echo_keep_zuzi_wakeword tarafından korunur. Alexa yok (OWNER kararı 2026-12-02).
+
+  - id: zuzi_sessiz_saatler_basla
+    alias: "Zuzi · Sessiz saatler (23:30)"
+    triggers:
+      - trigger: time
+        at: "23:30:00"
+    actions:
+      - action: number.set_value
+        target:
+          entity_id:
+            - number.vaca_amzn_echo_show_5_6132_voice_volume
+            - number.vaca_amzn_echo_show_5_6132_music_volume
+        data:
+          value: 3
+        continue_on_error: true
+
+  - id: zuzi_sessiz_saatler_bitis
+    alias: "Zuzi · Gündüz ses seviyesi (08:00)"
+    triggers:
+      - trigger: time
+        at: "08:00:00"
+    actions:
+      - action: number.set_value
+        target:
+          entity_id:
+            - number.vaca_amzn_echo_show_5_6132_voice_volume
+            - number.vaca_amzn_echo_show_5_6132_music_volume
+        data:
+          value: 7
+        continue_on_error: true
+
+  - id: zuzi_webhook_duyur
+    alias: "Zuzi · Dışarıdan duyuru (webhook)"
+    description: "Hermes / daak-zuzi say → Echo'da Türkçe sesli duyuru. Yalnız yerel ağ."
+    mode: queued
+    triggers:
+      - trigger: webhook
+        webhook_id: zuzi_duyur_CHANGE_ME
+        allowed_methods: [POST]
+        local_only: true
+    actions:
+      - action: assist_satellite.announce
+        target:
+          entity_id: assist_satellite.vaca_amzn_echo_show_5_6132
+        data:
+          message: "{{ trigger.json.text }}"
+          preannounce: "{{ trigger.json.chime | default(true) }}"
+
+  - id: zuzi_webhook_sor
+    alias: "Zuzi · Metinle komut / test (webhook)"
+    description: "daak-zuzi ask → konuşma motoruna metin gönderir, cevabı zuzi.log'a yazar; istenirse Echo'da seslendirir."
+    mode: queued
+    triggers:
+      - trigger: webhook
+        webhook_id: zuzi_sor_CHANGE_ME
+        allowed_methods: [POST]
+        local_only: true
+    actions:
+      - action: conversation.process
+        data:
+          text: "{{ trigger.json.text }}"
+          language: tr
+          agent_id: "{{ trigger.json.agent | default('conversation.home_assistant') }}"
+        response_variable: r
+      - action: rest_command.zuzi_log
+        data:
+          payload:
+            q: "{{ trigger.json.text }}"
+            type: "{{ r.response.response_type }}"
+            a: "{{ r.response.speech.plain.speech | default('') }}"
+            code: "{{ r.response.data.code | default('') }}"
+      - if:
+          - condition: template
+            value_template: "{{ trigger.json.speak | default(false) and r.response.speech.plain.speech | default('') != '' }}"
+        then:
+          - action: assist_satellite.announce
+            target:
+              entity_id: assist_satellite.vaca_amzn_echo_show_5_6132
+            data:
+              message: "{{ r.response.speech.plain.speech }}"
+              preannounce: false

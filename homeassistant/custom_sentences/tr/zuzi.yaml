@@ -1,0 +1,326 @@
+language: "tr"
+intents:
+  ZuziKonum:
+    data:
+      - sentences:
+          - "[zuzi] (neredeyiz|neredesin|nerdeyiz|nerdesin)"
+          - "[zuzi] (konumun|konumumuz|konum) (ne|nerede|neresi)"
+          - "[zuzi] hangi (şehirdeyiz|ülkedeyiz|şehirdesin)"
+          - "[zuzi] (burası|biz) neresi"
+  ZuziGunes:
+    data:
+      - sentences:
+          - "[zuzi] güneş (ne zaman|saat kaçta) (batacak|batıyor|doğacak|doğuyor)"
+          - "[zuzi] (gün batımı|gün doğumu) (ne zaman|saat kaçta|kaçta)"
+          - "[zuzi] hava ne zaman kararıyor"
+  ZuziSaat:
+    data:
+      - sentences:
+          - "[zuzi] [şu an] saat kaç"
+          - "[zuzi] saati söyle"
+          - "[zuzi] saat kaç oldu"
+  ZuziTarih:
+    data:
+      - sentences:
+          - "[zuzi] bugün günlerden ne"
+          - "[zuzi] bugün ayın kaçı"
+          - "[zuzi] [bugünün] tarih[i] [ne|nedir|söyle]"
+          - "[zuzi] hangi gündeyiz"
+          - "[zuzi] bugün ne günü"
+  ZuziHava:
+    data:
+      - sentences:
+          - "[zuzi] [bugün] hava (nasıl|durumu|durumu nasıl|nasıl olacak)"
+          - "[zuzi] [bugün] hava (kaç derece|soğuk mu|sıcak mı|güzel mi)"
+          - "[zuzi] [hava] sıcaklık (kaç|ne kadar|kaç derece)"
+          - "[zuzi] (şu an|şimdi) kaç derece"
+          - "[zuzi] kaç derece"
+          - "[zuzi] hava durumunu söyle"
+          - "[zuzi] dışarısı (kaç derece|soğuk mu|sıcak mı|nasıl)"
+          - "[zuzi] [bugün] yağmur yağacak mı"
+          - "[zuzi] şemsiye (almalı mıyım|alayım mı|lazım mı)"
+  ZuziYarinHava:
+    data:
+      - sentences:
+          - "[zuzi] yarın hava (nasıl|nasıl olacak|durumu)"
+          - "[zuzi] yarın yağmur yağacak mı"
+  ZuziBrifing:
+    data:
+      - sentences:
+          - "[zuzi] günaydın"
+          - "[zuzi] günün özeti[ni ver]"
+          - "[zuzi] bugün ne[ler] var"
+          - "[zuzi] [bana] brifing ver"
+          - "[zuzi] özet geç"
+  ZuziOdaIsikAc:
+    data:
+      - sentences:
+          - "[zuzi] {oda} [(bütün|tüm)] ışık(ları|larını|ı|ını) (aç|yak)"
+          - "[zuzi] {oda} lamba(ları|larını|yı|sını) (aç|yak)"
+  ZuziOdaIsikKapat:
+    data:
+      - sentences:
+          - "[zuzi] {oda} [(bütün|tüm)] ışık(ları|larını|ı|ını) (kapat|söndür)"
+          - "[zuzi] {oda} lamba(ları|larını|yı|sını) (kapat|söndür)"
+  ZuziParlaklik:
+    data:
+      - sentences:
+          - "[zuzi] [{oda}] ışık(ları|larını) yüzde {yuzde} (yap|ayarla|al)"
+          - "[zuzi] [{oda}] parlaklığı yüzde {yuzde} (yap|ayarla)"
+  ZuziIsikKis:
+    data:
+      - sentences:
+          - "[zuzi] [{oda}] ışık(ları|larını) (kıs|azalt|karart|biraz kıs)"
+  ZuziIsikArttir:
+    data:
+      - sentences:
+          - "[zuzi] [{oda}] ışık(ları|larını) (artır|arttır|biraz aç|aydınlat)"
+  ZuziTvUygulama:
+    data:
+      - sentences:
+          - "[zuzi] (televizyonda|tvde|tv'de|televizyona) {uygulama} (aç|başlat)"
+          - "[zuzi] {uygulama} (aç|başlat)"
+  ZuziTvSes:
+    data:
+      - sentences:
+          - "[zuzi] (televizyonun|tvnin|tv'nin) sesini {tvses} (yap|ayarla)"
+  ZuziTvDuraklat:
+    data:
+      - sentences:
+          - "[zuzi] (filmi|diziyi|videoyu|televizyonu) (durdur|duraklat)"
+          - "[zuzi] (filme|diziye|videoya) devam [et]"
+          - "[zuzi] (filmi|diziyi|videoyu) (oynat|devam ettir)"
+  ZuziTvSessiz:
+    data:
+      - sentences:
+          - "[zuzi] (televizyonu|tvyi|tv'yi) sessize al"
+          - "[zuzi] (televizyonun|tvnin|tv'nin) sesini kapat"
+  ZuziSesAyarla:
+    data:
+      - sentences:
+          - "[zuzi] sesi {seviye} (yap|ayarla)"
+          - "[zuzi] ses seviyesi[ni] {seviye} [yap|ayarla]"
+  ZuziSesArttir:
+    data:
+      - sentences:
+          - "[zuzi] sesi (aç|artır|arttır|yükselt)"
+          - "[zuzi] sesini (aç|artır|arttır|yükselt)"
+          - "[zuzi] daha yüksek sesle"
+  ZuziSesAzalt:
+    data:
+      - sentences:
+          - "[zuzi] sesi (kıs|azalt|düşür)"
+          - "[zuzi] sesini (kıs|azalt|düşür)"
+          - "[zuzi] daha (sessiz|kısık)"
+  ZuziRadyo:
+    data:
+      - sentences:
+          - "[zuzi] {radyo} (aç|çal|başlat)"
+          - "[zuzi] radyo (aç|çal|başlat)"
+          - "[zuzi] radyoyu (aç|başlat)"
+          - "[zuzi] müzik (aç|çal)"
+  ZuziMuzikDurdur:
+    data:
+      - sentences:
+          - "[zuzi] (radyoyu|müziği|şarkıyı) (kapat|durdur|sustur)"
+          - "[zuzi] (sus|dur|durdur|yeter)"
+  ZuziListeyeEkle:
+    data:
+      - sentences:
+          - "[zuzi] [alışveriş] listesine {urun} ekle"
+          - "[zuzi] {urun} [alışveriş] listesine ekle"
+          - "[zuzi] {urun} listeye ekle"
+          - "[zuzi] listeye {urun} ekle"
+  ZuziListeOku:
+    data:
+      - sentences:
+          - "[zuzi] alışveriş listesinde ne[ler] var"
+          - "[zuzi] [alışveriş] listemi oku"
+          - "[zuzi] listede ne[ler] var"
+  ZuziEkranKapat:
+    data:
+      - sentences:
+          - "[zuzi] ekranı (kapat|karart)"
+  ZuziEkranAc:
+    data:
+      - sentences:
+          - "[zuzi] ekranı aç"
+  ZuziKota:
+    data:
+      - sentences:
+          - "[zuzi] [internet] kota[mız|m] (ne durumda|nasıl|ne kadar kaldı|ne kadar)"
+          - "[zuzi] (bu ay|bugün) ne kadar internet (kullandık|harcadık|gitti)"
+          - "[zuzi] internet (kullanımı|kotası|harcaması)[nı]"
+          - "[zuzi] ne kadar (veri|internet|gigabayt) (kullandık|kaldı)"
+  ZuziYardim:
+    data:
+      - sentences:
+          - "[zuzi] neler yapabilirsin"
+          - "[zuzi] ne yapabiliyorsun"
+          - "[zuzi] (yardım|komutlar|komutları söyle)"
+  ZuziSinemaModu:
+    data:
+      - sentences:
+          - "[zuzi] ışıkları sinema moduna (al|geçir|ayarla)"
+          - "[zuzi] sinema modunu aç"
+          - "[zuzi] sinema modu"
+          - "[zuzi] film modunu aç"
+          - "[zuzi] film moduna (al|geçir)"
+          - "[zuzi] film modu"
+  ZuziGeceModu:
+    data:
+      - sentences:
+          - "[zuzi] ışıkları gece moduna (al|geçir|ayarla)"
+          - "[zuzi] gece modunu aç"
+          - "[zuzi] gece modu"
+          - "[zuzi] iyi geceler"
+  ZuziOkumaModu:
+    data:
+      - sentences:
+          - "[zuzi] ışıkları okuma moduna (al|geçir|ayarla)"
+          - "[zuzi] okuma modunu aç"
+          - "[zuzi] okuma modu"
+  ZuziRahatMod:
+    data:
+      - sentences:
+          - "[zuzi] ışıkları rahat moda (al|geçir|ayarla)"
+          - "[zuzi] rahat (mod|modu aç)"
+          - "[zuzi] ışıkları loş moda (al|geçir)"
+  ZuziIsiklariAc:
+    data:
+      - sentences:
+          - "[zuzi] (tüm|bütün) ışıkları aç"
+          - "[zuzi] ışıkları (aç|tam aç)"
+  ZuziIsiklariKapat:
+    data:
+      - sentences:
+          - "[zuzi] (tüm|bütün) ışıkları (kapat|söndür)"
+          - "[zuzi] ışıkları (kapat|söndür)"
+  ZuziCikiyorum:
+    data:
+      - sentences:
+          - "[zuzi] ben çıkıyorum"
+          - "[zuzi] evden çıkıyorum"
+          - "[zuzi] dışarı çıkıyorum"
+          - "[zuzi] çıkıyorum"
+          - "[zuzi] görüşürüz"
+  ZuziGeldim:
+    data:
+      - sentences:
+          - "[zuzi] eve geldim"
+          - "[zuzi] ben geldim"
+          - "[zuzi] geldim"
+  ZuziTvAc:
+    data:
+      - sentences:
+          - "[zuzi] televizyonu aç"
+          - "[zuzi] tv aç"
+          - "[zuzi] televizyon aç"
+  ZuziTvKapat:
+    data:
+      - sentences:
+          - "[zuzi] televizyonu kapat"
+          - "[zuzi] tv kapat"
+          - "[zuzi] televizyon kapat"
+  ZuziKontrolPaneli:
+    data:
+      - sentences:
+          - "[zuzi] kontrol panelini aç"
+          - "[zuzi] ışık panelini aç"
+          - "[zuzi] ışıkları göster"
+          - "[zuzi] ev kontrolünü aç"
+  ZuziSaatiAc:
+    data:
+      - sentences:
+          - "[zuzi] saati aç"
+          - "[zuzi] ana ekrana dön"
+          - "[zuzi] saat ekranına dön"
+  ZuziHavaGoster:
+    data:
+      - sentences:
+          - "[zuzi] hava durumunu göster"
+          - "[zuzi] hava ekranını aç"
+  ZuziEvdeKimVar:
+    data:
+      - sentences:
+          - "[zuzi] evde kim var"
+          - "[zuzi] kameralarda kim var"
+          - "[zuzi] kamerada kim var"
+          - "[zuzi] evde insan var mı"
+          - "[zuzi] evde hayvan var mı"
+  ZuziFlipSarj:
+    data:
+      - sentences:
+          - "[zuzi] flip 5 şarjı kaç"
+          - "[zuzi] flip şarjı kaç"
+          - "[zuzi] telefonun şarjı kaç"
+  ZuziAgDurumu:
+    data:
+      - sentences:
+          - "[zuzi] ağda kim bağlı"
+          - "[zuzi] kaç cihaz bağlı"
+          - "[zuzi] cihazların durumu ne"
+  ZuziSunucuDurumu:
+    data:
+      - sentences:
+          - "[zuzi] sunucu durumu ne"
+          - "[zuzi] mya durumu ne"
+          - "[zuzi] sistem durumu ne"
+
+lists:
+  oda:
+    values:
+      - in: "(salon|salonun|salondaki|oturma odası|oturma odasının)"
+        out: salon
+      - in: "(yatak odası|yatak odasının|yatak odasındaki|yatak odasınki)"
+        out: yatak_odasi
+      - in: "(merdiven|merdivenin|merdivendeki)"
+        out: merdiven
+      - in: "(çalışma odası|çalışma odasının|estudio|stüdyo|stüdyonun|ofis|ofisin)"
+        out: estudio
+  yuzde:
+    range:
+      from: 1
+      to: 100
+  seviye:
+    range:
+      from: 1
+      to: 10
+  tvses:
+    range:
+      from: 0
+      to: 100
+  uygulama:
+    values:
+      - in: "(stremio|stremyo)"
+        out: stremio
+      - in: "(youtube|yutup|yu tüp|yutub)"
+        out: youtube
+      - in: "(disney|disney plus|dizni|disney artı)"
+        out: disney
+      - in: "(nuvio|nuvyo)"
+        out: nuvio
+      - in: "(tod|tod tv)"
+        out: tod
+      - in: "(tv plus|tv artı|tivi plus)"
+        out: tvplus
+  radyo:
+    values:
+      - in: "(power türk|pavır türk|power turk)"
+        out: "https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio"
+      - in: "(fenomen türk|fenomen turk)"
+        out: "https://stream.radyofenomen.com/fenomenturk/128/icecast.audio"
+      - in: "(radyo fenomen|fenomen)"
+        out: "https://stream.radyofenomen.com/fenomen/128/icecast.audio"
+      - in: "(kafa radyo|kafa radyoyu)"
+        out: "https://moondigitaledge.radyotvonline.net/kafaradyo/playlist.m3u8"
+      - in: "(trt fm|te re te fm)"
+        out: "https://radio-trtfm.live.trt.com.tr/master.m3u8"
+      - in: "(joy türk|joy turk)"
+        out: "https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK.mp3"
+      - in: "(cadena ser|kadena ser)"
+        out: "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3"
+      - in: "(los cuarenta|los 40|los kuarenta)"
+        out: "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3"
+  urun:
+    wildcard: true

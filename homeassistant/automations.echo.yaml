@@ -1,0 +1,97 @@
+- id: daak_echo_night_dim
+  alias: "Echo Show 5 — Gece Yumuşak Parlaklık"
+  trigger:
+    - platform: time
+      at: "23:30:00"
+  action:
+    - action: number.set_value
+      target:
+        entity_id: number.vaca_amzn_echo_show_5_6132_screen_brightness
+      data:
+        value: 20
+  mode: single
+
+- id: daak_echo_morning_bright
+  alias: "Echo Show 5 — Sabah Gündüz Parlaklığı"
+  trigger:
+    - platform: time
+      at: "08:00:00"
+  action:
+    - action: number.set_value
+      target:
+        entity_id: number.vaca_amzn_echo_show_5_6132_screen_brightness
+      data:
+        value: 70
+  mode: single
+
+- id: daak_echo_motion_open_control
+  alias: "Echo Show 5 — Önüne Gelince Kontrol Panelini Aç"
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.vaca_amzn_echo_show_5_6132_motion
+      to: "on"
+  condition:
+    - condition: state
+      entity_id: sensor.vaca_amzn_echo_show_5_6132_current_path
+      state: "/daak-kontrol/saat"
+  action:
+    - action: view_assist.navigate
+      data:
+        device: sensor.echo_show_5
+        path: "/daak-kontrol/ev"
+        revert_timeout: 0
+  mode: restart
+
+- id: daak_echo_idle_back_to_clock
+  alias: "Echo Show 5 — Hareketsiz Kalınca Saate Dön"
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.vaca_amzn_echo_show_5_6132_motion
+      to: "off"
+      for:
+        seconds: 60
+  condition:
+    - condition: state
+      entity_id: sensor.vaca_amzn_echo_show_5_6132_current_path
+      state: "/daak-kontrol/ev"
+    # panele dokunuluyorsa (kamera hareketi görmese bile) saate dönme
+    - condition: template
+      value_template: >-
+        {{ (now() - states.event.vaca_amzn_echo_show_5_6132_gesture.last_changed).total_seconds() > 60 }}
+  action:
+    - action: view_assist.navigate
+      data:
+        device: sensor.echo_show_5
+        path: "/daak-kontrol/saat"
+        revert_timeout: 0
+  mode: restart
+
+- id: daak_echo_keep_zuzi_wakeword
+  alias: "Echo Show 5 — Yeniden Bağlanınca Alexa Uyandırma Kelimesini Koru (microWakeWord, hafif)"
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.vaca_amzn_echo_show_5_6132_connected
+      to: "on"
+      for:
+        seconds: 5
+    - platform: homeassistant
+      event: start
+  action:
+    - wait_template: "{{ is_state('binary_sensor.vaca_amzn_echo_show_5_6132_connected', 'on') }}"
+      timeout: "00:03:00"
+      continue_on_timeout: false
+    - delay:
+        seconds: 5
+    - action: select.select_option
+      target:
+        entity_id: select.vaca_amzn_echo_show_5_6132_wake_word_engine
+      data:
+        option: "microwakeword"
+    - delay:
+        seconds: 2
+    - action: select.select_option
+      target:
+        entity_id: select.vaca_amzn_echo_show_5_6132_wake_word
+      data:
+        option: "Alexa"
+  mode: single

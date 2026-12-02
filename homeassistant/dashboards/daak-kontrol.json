@@ -1,0 +1,27 @@
+{
+  "title": "DAAK Ev Kontrol",
+  "views": [
+    {
+      "path": "ev",
+      "title": "Ev",
+      "panel": true,
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "panel"
+        }
+      ]
+    },
+    {
+      "path": "saat",
+      "title": "Saat",
+      "panel": true,
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "clock"
+        }
+      ]
+    }
+  ]
+}

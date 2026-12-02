@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# daak-zuzi — Echo Show 5 (Zuzi) için tek komut arayüzü (Hermes / tüm ajanlar)
+#   daak-zuzi say "metin" [--no-chime]   Echo'da sesli duyuru
+#   daak-zuzi ask "komut" [--speak] [--ai] Zuzi'ye metin komutu (cevap stdout'a)
+#   daak-zuzi log [n]                     Son n komut/cevap
+#   daak-zuzi status                      Echo + HA + köprü + ses motorları sağlığı
+#   daak-zuzi json                        Aynısı tek satır JSON (DAAK NODE uygulaması için)
+set -euo pipefail
+HA="http://127.0.0.1:8123"
+LOG="~/.hermes/homeassistant/zuzi.log"
+ECHO_ADB="ECHO_IP:5555"
+json() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
+
+case "${1:-status}" in
+  say)
+    [ -n "${2:-}" ] || { echo "Kullanım: daak-zuzi say \"metin\""; exit 1; }
+    chime=true; [ "${3:-}" = "--no-chime" ] && chime=false
+    curl -sf -XPOST -H 'Content-Type: application/json' \
+      -d "{\"text\":$(json "$2"),\"chime\":$chime}" "$HA/api/webhook/zuzi_duyur_CHANGE_ME" >/dev/null && echo "Duyuruldu."
+    ;;
+  ask)
+    [ -n "${2:-}" ] || { echo "Kullanım: daak-zuzi ask \"komut\" [--speak] [--ai]"; exit 1; }
+    speak=false; agent="conversation.home_assistant"
+    for a in "${@:3}"; do
+      [ "$a" = "--speak" ] && speak=true
+      [ "$a" = "--ai" ] && agent="conversation.extended_openai_conversation"
+    done
+    before=$(wc -l < "$LOG" 2>/dev/null || echo 0)
+    curl -sf -XPOST -H 'Content-Type: application/json' \
+      -d "{\"text\":$(json "$2"),\"speak\":$speak,\"agent\":\"$agent\"}" "$HA/api/webhook/zuzi_sor_CHANGE_ME" >/dev/null
+    for _ in $(seq 1 60); do
+      now=$(wc -l < "$LOG" 2>/dev/null || echo 0)
+      if [ "$now" -gt "$before" ]; then
+        tail -n 1 "$LOG" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print(d.get("a") or "("+d.get("code","cevap yok")+")")'
+        exit 0
+      fi
+      sleep 0.5
+    done
+    echo "Zaman aşımı: cevap gelmedi." >&2; exit 2
+    ;;
+  log)
+    tail -n "${2:-10}" "$LOG" 2>/dev/null | python3 -c '
+import json,sys
+for l in sys.stdin:
+    try: d=json.loads(l)
+    except Exception: continue
+    print(d.get("ts","")[11:19], "›", d.get("q",""), "→", d.get("a",""))'
+    ;;
+  json)
+    ha=$(curl -s -o /dev/null -m 4 -w '%{http_code}' $HA/manifest.json || true)
+    br=$(curl -s -o /dev/null -m 4 -w '%{http_code}' http://127.0.0.1:8124/health || true)
+    vaca=false; /usr/bin/nc -z -G 2 "${ECHO_ADB%:*}" 10800 >/dev/null 2>&1 && vaca=true
+    online=false; up=""; mem=""
+    if /usr/bin/nc -z -G 2 "${ECHO_ADB%:*}" 5555 >/dev/null 2>&1; then
+      adb connect "$ECHO_ADB" >/dev/null 2>&1 || true
+      if adb -s "$ECHO_ADB" get-state >/dev/null 2>&1; then
+        online=true
+        up=$(adb -s "$ECHO_ADB" shell 'uptime | sed "s/.*up *//;s/,.*//"' 2>/dev/null | tr -d '\r\n"')
+        mem=$(adb -s "$ECHO_ADB" shell 'free -m | awk "/Mem/{print \$3\"/\"\$2}"' 2>/dev/null | tr -d '\r\n"')
+      fi
+    fi
+    $vaca && online=true
+    printf '{"online":%s,"ip":"%s","vaca":%s,"ha_http":"%s","bridge_http":"%s","uptime":"%s","mem_mb":"%s"}\n' \
+      "$online" "${ECHO_ADB%:*}" "$vaca" "${ha:-000}" "${br:-000}" "$up" "$mem"
+    ;;
+  status)
+    printf "HA         : %s\n" "$(curl -s -o /dev/null -m 5 -w '%{http_code}' $HA/manifest.json)"
+    printf "Köprü      : %s\n" "$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:8124/health)"
+    for c in daak-wyoming-whisper daak-wyoming-piper daak-wyoming-openwakeword; do
+      printf "%-11s: %s\n" "${c#daak-wyoming-}" "$(docker inspect -f '{{.State.Status}}' $c 2>/dev/null || echo yok)"
+    done
+    adb connect "$ECHO_ADB" >/dev/null 2>&1 || true
+    if adb -s "$ECHO_ADB" get-state >/dev/null 2>&1; then
+      adb -s "$ECHO_ADB" shell 'printf "Echo       : çevrimiçi, uptime %s\n" "$(uptime | sed "s/.*up *//;s/,.*//")"; free -m | awk "/Mem/{printf \"Echo RAM   : %s/%s MB\n\",\$3,\$2}"; top -b -n1 -m 3 | awk "/vacompanion/{printf \"VACA CPU   : %s%%\n\",\$9}"'
+    else
+      echo "Echo       : ULAŞILAMIYOR ($ECHO_ADB)"
+    fi
+    ;;
+  *) sed -n 2,7p "$0"; exit 1 ;;
+esac
