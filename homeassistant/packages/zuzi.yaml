@@ -3,6 +3,12 @@
 # Cümleler: custom_sentences/tr/zuzi.yaml  |  Köprü: daak_ha_bridge.py :8124
 # ============================================================
 
+input_text:
+  zuzi_radyo:
+    name: "Zuzi · Çalan radyo"
+    max: 60
+    icon: mdi:radio
+
 rest_command:
   zuzi_tv_launch:
     url: "http://host.docker.internal:8124/tv/launch/{{ app }}"
@@ -109,7 +115,7 @@ intent_script:
   ZuziKonum:
     speech:
       text: >-
-        Evdeyiz, HOME_TOWN, HOME_REGION, HOME_COUNTRY. Saat dilimi Madrid, şu an saat {{ now().strftime('%H:%M') }}.
+        Evdeyiz, HOME_TOWN, HOME_REGION, HOME_COUNTRY. Saat dilimi HOME_TZ_CITY, şu an saat {{ now().strftime('%H:%M') }}.
   ZuziGunes:
     speech:
       text: >-
@@ -267,6 +273,25 @@ intent_script:
         data:
           media_content_id: "{{ radyo | default('https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio') }}"
           media_content_type: music
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.zuzi_radyo
+        data:
+          value: >-
+            {% set ad = {
+              'https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio': 'Power Türk',
+              'https://stream.radyofenomen.com/fenomenturk/128/icecast.audio': 'Fenomen Türk',
+              'https://stream.radyofenomen.com/fenomen/128/icecast.audio': 'Radyo Fenomen',
+              'https://moondigitaledge.radyotvonline.net/kafaradyo/playlist.m3u8': 'Kafa Radyo',
+              'https://radio-trtfm.live.trt.com.tr/master.m3u8': 'TRT FM',
+              'https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK.mp3': 'Joy Türk',
+              'https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3': 'Cadena SER',
+              'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3': 'Los 40' } %}
+            {{ ad.get(radyo | default(''), 'Power Türk') }}
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: /view-assist/music
     speech:
       text: "Radyoyu açıyorum."
   ZuziMuzikDurdur:
@@ -294,6 +319,10 @@ intent_script:
         data:
           status: needs_action
         response_variable: r
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: /view-assist/list
       - stop: ""
         response_variable: r
     speech:
@@ -329,9 +358,104 @@ intent_script:
     speech:
       text: >-
         Işıkları oda oda açıp kapatabilir, parlaklığı ayarlayabilir, sinema, gece, okuma ya da rahat moda geçebilirim.
-        Saati, tarihi ve hava durumunu söyler, zamanlayıcı kurar, radyo çalar, alışveriş listeni tutarım.
+        Saati, tarihi ve hava durumunu söyler; zamanlayıcı ve alarm kurarım, radyo çalarım, alışveriş listeni tutarım. Müzik, hava, liste ve zamanlayıcı ekranlarını da açabilirim.
         Televizyonu açıp Stremio, YouTube ya da Disney başlatabilirim. Günaydın dersen günün özetini veririm, internet kotasını da söylerim.
         Bilmediğim her şeyi de yapay zekâya sorarım.
+
+  ZuziZamanlayiciKur:
+    action:
+      - action: view_assist.set_timer
+        data:
+          entity_id: sensor.echo_show_5
+          type: Timer
+          time: "{{ sure | int }} {{ birim }}"
+        response_variable: r
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: /view-assist/alarm
+      - stop: ""
+        response_variable: r
+    speech:
+      text: >-
+        {% set ad = {'seconds': 'saniyelik', 'minutes': 'dakikalık', 'hours': 'saatlik'} %}
+        {% if action_response is defined and action_response.response is defined and 'error' in (action_response.response | string | lower) %}Zamanlayıcıyı kuramadım.{% else %}{{ sure | int }} {{ ad[birim] }} zamanlayıcı kuruldu.{% endif %}
+  ZuziAlarmKur:
+    action:
+      - action: view_assist.set_timer
+        data:
+          entity_id: sensor.echo_show_5
+          type: Alarm
+          name: "Alarm"
+          # VA meridiem yoksa saati sonraki 12 saatlik dilime atar; Türkiye 24 saat -> açık am/pm gönder
+          time: >-
+            {% set h = saat | int %}{% set m = dakika | default(0) | int %}
+            {{ h }}:{{ '%02d' | format(m) }} {{ 'am' if h < 12 else 'pm' }}
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: /view-assist/alarm
+    speech:
+      text: >-
+        {% set h = saat | int %}{% set m = dakika | default(0) | int %}
+        {% set gecti = (h * 60 + m) <= (now().hour * 60 + now().minute) %}
+        Alarm {{ 'yarın ' if gecti else '' }}saat {{ '%02d' | format(h) }}:{{ '%02d' | format(m) }} için kuruldu.
+  ZuziZamanlayiciIptal:
+    # VA cancel_timer(entity_id) döngüde ilk zamanlayıcıdan sonra return ediyor (upstream hata) -> id ile tek tek iptal
+    action:
+      - variables:
+          ids: "{{ (state_attr('sensor.echo_show_5', 'timers') or []) | map(attribute='id') | list }}"
+      - repeat:
+          for_each: "{{ ids }}"
+          sequence:
+            - action: view_assist.cancel_timer
+              data:
+                timer_id: "{{ repeat.item }}"
+    speech:
+      text: "Tüm zamanlayıcı ve alarmları iptal ettim."
+  ZuziZamanlayiciKalan:
+    action:
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: /view-assist/alarm
+    speech:
+      text: >-
+        {% set ts = state_attr('sensor.echo_show_5', 'timers') or [] %}
+        {% set ns = namespace(out=[]) %}
+        {% for t in ts %}
+          {% set left = (as_timestamp(t.expires) - as_timestamp(now())) | int %}
+          {% if left > 0 %}
+            {% set h = left // 3600 %}{% set m = (left % 3600) // 60 %}{% set s = left % 60 %}
+            {% set nm = t.name if t.name else ('alarm' if t.timer_class == 'alarm' else 'zamanlayıcı') %}
+            {% if t.timer_class == 'alarm' %}
+              {% set ns.out = ns.out + [nm | capitalize ~ ' ' ~ as_timestamp(t.expires) | timestamp_custom('%H:%M') ~ ' için kurulu, ' ~ ((h ~ ' saat ') if h > 0 else '') ~ m ~ ' dakika kaldı'] %}
+            {% else %}
+              {% set ns.out = ns.out + [nm | capitalize ~ ' için ' ~ ((h ~ ' saat ') if h > 0 else '') ~ ((m ~ ' dakika ') if m > 0 else '') ~ (s ~ ' saniye' if (h == 0 and m < 5) else '') ~ ' kaldı'] %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {% if ns.out %}{{ ns.out | join('; ') | replace('  ', ' ') }}.{% else %}Kurulu zamanlayıcı yok.{% endif %}
+  ZuziSonCevap:
+    action:
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: /view-assist/info
+    speech:
+      text: "*"
+  ZuziMuzikEkrani:
+    action:
+      - action: view_assist.navigate
+        data:
+          device: sensor.echo_show_5
+          path: /view-assist/music
+    speech:
+      text: "Müzik ekranını açtım."
+  ZuziNeCaliyor:
+    speech:
+      text: >-
+        {% if is_state('media_player.vaca_amzn_echo_show_5_6132_media_player', 'playing') %}Şu an {{ states('input_text.zuzi_radyo') if states('input_text.zuzi_radyo') not in ['unknown', ''] else 'radyo' }} çalıyor.{% else %}Şu an bir şey çalmıyor.{% endif %}
 
 automation:
   - id: zuzi_echo_performans_profili

@@ -33,7 +33,9 @@
   condition:
     - condition: state
       entity_id: sensor.vaca_amzn_echo_show_5_6132_current_path
-      state: "/daak-kontrol/saat"
+      state:
+        - "/daak-kontrol/saat"
+        - "/view-assist/clock"
   action:
     - action: view_assist.navigate
       data:

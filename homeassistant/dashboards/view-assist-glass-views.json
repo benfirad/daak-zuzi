@@ -1,0 +1,68 @@
+{
+  "_note": "View Assist dashboard'unda (lovelace.view_assist) bu view'ların cards alanını değiştir; diğer VA view'ları aynen kalır.",
+  "views": [
+    {
+      "path": "clock",
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "clock"
+        }
+      ]
+    },
+    {
+      "path": "alarm",
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "timers"
+        }
+      ]
+    },
+    {
+      "path": "info",
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "info"
+        }
+      ]
+    },
+    {
+      "path": "intent",
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "intent"
+        }
+      ]
+    },
+    {
+      "path": "list",
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "list"
+        }
+      ]
+    },
+    {
+      "path": "music",
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "music"
+        }
+      ]
+    },
+    {
+      "path": "weather",
+      "cards": [
+        {
+          "type": "custom:daak-glass-card",
+          "mode": "weather"
+        }
+      ]
+    }
+  ]
+}

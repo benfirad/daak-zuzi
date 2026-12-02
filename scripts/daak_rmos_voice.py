@@ -27,7 +27,7 @@ QLOG = Path("~/.hermes/logs/zuzi-rmos.log")
 # Konuşma dili -> kayıtlarda geçen teknik karşılık
 SYN = {"islem": ["cpu", "m1", "m3", "m5", "i9", "cip"], "bilgi": ["mac", "laptop"], "telef": ["s9", "flip"],
        "televi": ["tv", "tcl"], "isik": ["hue"], "lamba": ["hue"], "inter": ["modem", "kota"], "adres": ["#ipv4"], "kopru": ["bridge"], "yazic": ["printer"], "arab": ["vehicle", "car", "arac"],
-       "sifre": [], "sunuc": ["server", "mx1"], "posta": ["mail", "stalwart"]}
+       "sifre": [], "sunuc": ["server", "mailserver"], "posta": ["mail", "stalwart"]}
 
 
 def fold(s: str) -> str:
@@ -102,7 +102,7 @@ def search(q: str) -> str:
                 continue
             f = fold(st + " " + j.get("domain", ""))
             pool.append((f, j.get("effective_date") or "", j.get("id", ""), st))
-    # Nadir terim daha değerli (IDF): "kai"/"mac" her yerde geçer, "m1|cpu" geçmez
+    # Nadir terim daha değerli (IDF): "laptop"/"mac" her yerde geçer, "m1|cpu" geçmez
     n_all = max(len(pool), 1)
     ts = [x for x in ts if x]
     hitmap = [(row, [x for x in ts if any(_hit(y, row[0]) for y in x.split("|"))]) for row in pool]

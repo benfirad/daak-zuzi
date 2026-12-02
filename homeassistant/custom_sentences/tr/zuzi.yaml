@@ -119,6 +119,48 @@ intents:
           - "[zuzi] radyo (aç|çal|başlat)"
           - "[zuzi] radyoyu (aç|başlat)"
           - "[zuzi] müzik (aç|çal)"
+  ZuziMuzikEkrani:
+    data:
+      - sentences:
+          - "[zuzi] (müzik|radyo) (ekranını|panelini|çaları) (aç|göster)"
+          - "[zuzi] (müzik|radyo) ekranı"
+  ZuziSonCevap:
+    data:
+      - sentences:
+          - "[zuzi] son cevabı (göster|aç)"
+          - "[zuzi] (ne dedin|son cevap) [göster]"
+  ZuziNeCaliyor:
+    data:
+      - sentences:
+          - "[zuzi] [şu an|şimdi] ne çalıyor"
+          - "[zuzi] (hangi radyo|hangi şarkı|bu ne şarkı) [çalıyor]"
+  ZuziZamanlayiciKur:
+    data:
+      - sentences:
+          - "[zuzi] {sure} {birim} [bir] (zamanlayıcı|sayaç) (kur|başlat|ayarla)"
+          - "[zuzi] {sure} {birim} (zamanlayıcısı|sayacı) (kur|başlat)"
+          - "[zuzi] (zamanlayıcıyı|sayacı) {sure} {birim} (kur|ayarla)"
+          - "[zuzi] {sure} {birim} sonra (haber ver|uyar|söyle|hatırlat)"
+          - "[zuzi] {sure} {birim} (say|geri say)"
+  ZuziAlarmKur:
+    data:
+      - sentences:
+          - "[zuzi] [yarın] saat {saat} [{dakika}] (alarm kur|alarmı kur|için alarm kur)"
+          - "[zuzi] [yarın] saat {saat} [(de|da|te|ta)] [{dakika}] (alarm kur|uyandır|beni uyandır)"
+          - "[zuzi] alarm[ı] [yarın] saat {saat} [{dakika}] (kur|ayarla|için kur)"
+          - "[zuzi] alarm kur [yarın] saat {saat} [{dakika}]"
+          - "[zuzi] beni [yarın] [sabah|akşam] [saat] {saat}['](de|da|te|ta) [{dakika}] uyandır"
+          - "[zuzi] [yarın] [sabah] [saat] {saat}['](e|a|ye|ya) alarm kur"
+  ZuziZamanlayiciIptal:
+    data:
+      - sentences:
+          - "[zuzi] (zamanlayıcıyı|zamanlayıcıları|sayacı|alarmı|alarmları) (iptal et|kapat|sil|durdur|sustur)"
+  ZuziZamanlayiciKalan:
+    data:
+      - sentences:
+          - "[zuzi] (zamanlayıcı|zamanlayıcıda|sayaç|sayaçta|alarma) ne kadar (kaldı|var)"
+          - "[zuzi] ne kadar kaldı"
+          - "[zuzi] (zamanlayıcıları|alarmları|zamanlayıcı ekranını) göster"
   ZuziMuzikDurdur:
     data:
       - sentences:
@@ -137,6 +179,8 @@ intents:
           - "[zuzi] alışveriş listesinde ne[ler] var"
           - "[zuzi] [alışveriş] listemi oku"
           - "[zuzi] listede ne[ler] var"
+          - "[zuzi] listemde ne[ler] var"
+          - "[zuzi] (alışveriş listesini|listeyi|listemi) göster"
   ZuziEkranKapat:
     data:
       - sentences:
@@ -157,6 +201,8 @@ intents:
       - sentences:
           - "[zuzi] neler yapabilirsin"
           - "[zuzi] ne yapabiliyorsun"
+          - "[zuzi] ne[ler] yapabilirsin"
+          - "[zuzi] neler yapabiliyorsun"
           - "[zuzi] (yardım|komutlar|komutları söyle)"
   ZuziSinemaModu:
     data:
@@ -235,6 +281,8 @@ intents:
           - "[zuzi] saati aç"
           - "[zuzi] ana ekrana dön"
           - "[zuzi] saat ekranına dön"
+          - "[zuzi] saati göster"
+          - "[zuzi] ana ekranı (aç|göster)"
   ZuziHavaGoster:
     data:
       - sentences:
@@ -324,3 +372,23 @@ lists:
         out: "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3"
   urun:
     wildcard: true
+  sure:
+    range:
+      from: 1
+      to: 180
+  birim:
+    values:
+      - in: "(saniye|saniyelik|saniyeli)"
+        out: seconds
+      - in: "(dakika|dakikalık|dakikalik|dakikayı|dk)"
+        out: minutes
+      - in: "(saat|saatlik)"
+        out: hours
+  saat:
+    range:
+      from: 0
+      to: 23
+  dakika:
+    range:
+      from: 0
+      to: 59
